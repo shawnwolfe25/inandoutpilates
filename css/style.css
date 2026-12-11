@@ -382,3 +382,14 @@ a.rating-chip:hover{transform:translateY(-2px);box-shadow:var(--shadow);color:va
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
 .card:hover::after{opacity:1}
+
+/* ===== Gift pass card (homepage, edited in Studio Admin) ===== */
+.gift-card{max-width:520px;margin:0 auto;background:#FBFAF4;border:2px dashed #C9D3C1;border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:34px 28px;text-align:center}
+.gift-eyebrow{display:block;font-family:var(--font-head);font-weight:600;letter-spacing:.18em;font-size:.75rem;color:var(--brand-green);margin-bottom:10px}
+.gift-heading{font-size:clamp(1.8rem,5vw,2.4rem);font-weight:700;color:var(--brand-green-dark);margin-bottom:12px}
+.gift-product{font-family:var(--font-head);font-weight:600;font-size:1.1rem;color:var(--ink);margin-bottom:2px}
+.gift-price{font-family:var(--font-head);font-weight:700;font-size:2.6rem;line-height:1.1;color:var(--ink);margin-bottom:18px}
+.gift-list{list-style:none;background:#EAEFE4;border-radius:12px;padding:6px 18px;margin:0 auto 18px;text-align:left;max-width:380px}
+.gift-list li{padding:9px 0;border-bottom:1px solid #D5DECD;color:var(--ink);font-size:.98rem}
+.gift-list li:last-child{border-bottom:0}
+.gift-note{color:var(--slate);font-size:.95rem;margin-bottom:20px}
