@@ -93,3 +93,21 @@ window.PRICING_DEFAULT = {
       ] }
   ]
 };
+
+/* The gift pass shown on the homepage. Euna can change the product,
+   price, details and Square link (or hide it) on admin.html. */
+window.GIFTPASS_DEFAULT = {
+  show: true,
+  heading: "Give the gift of Pilates",
+  product: "MBB Group 10-Class Pass",
+  price: "$150",
+  details: [
+    "10 Mat, Ball & Bar group classes",
+    "Use all 10 within 40 days",
+    "In the studio or online",
+    "Share with family & friends"
+  ],
+  note: "Send it by text or email with your own note. See you on the mat!",
+  link: "https://app.squareup.com/gift/MLTE0RNRSJ3QK/order",
+  button: "Buy a Gift Pass"
+};

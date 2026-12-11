@@ -66,6 +66,7 @@
       <button class="admin-tab active" data-panel="panel-schedule">Schedule</button>
       <button class="admin-tab" data-panel="panel-oneToOne">1:1 Availability</button>
       <button class="admin-tab" data-panel="panel-pricing">Pricing</button>
+      <button class="admin-tab" data-panel="panel-gift">Gift Pass</button>
       <button class="admin-tab" data-panel="panel-signups">Spot Requests <span class="count" id="cnt-signups">0</span></button>
       <button class="admin-tab" data-panel="panel-registrations">Registrations <span class="count" id="cnt-registrations">0</span></button>
       <button class="admin-tab" data-panel="panel-waivers">Waivers <span class="count" id="cnt-waivers">0</span></button>
@@ -132,6 +133,32 @@
       </div>
     </div>
 
+    <!-- GIFT PASS -->
+    <div class="admin-panel" id="panel-gift">
+      <div class="admin-help">
+        <p><strong>Gift pass:</strong> this box shows on the homepage. Change the product name, price, or details, then click <strong>Save</strong>. Paste the Square gift link so the <em>Buy</em> button goes to the right product. Untick <strong>Show on homepage</strong> to hide it.</p>
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:600">
+        <input type="checkbox" id="giftShow" style="width:20px;height:20px"> Show on homepage
+      </label>
+      <div class="field"><label for="giftHeading">Heading</label><input type="text" id="giftHeading" placeholder="e.g. Give the gift of Pilates"></div>
+      <div class="field"><label for="giftProduct">Product</label><input type="text" id="giftProduct" placeholder="e.g. MBB Group 10-Class Pass"></div>
+      <div class="field"><label for="giftPrice">Price</label><input type="text" id="giftPrice" placeholder="e.g. $150"></div>
+      <label class="ar-field" style="display:block;margin-bottom:8px">Details (one per line)</label>
+      <div id="giftList" class="admin-list"></div>
+      <button type="button" id="giftAdd" class="btn btn--ghost btn--sm btn-add">+ Add a detail</button>
+      <div class="field" style="margin-top:18px"><label for="giftNote">Small note under the details (optional)</label><input type="text" id="giftNote" placeholder="e.g. See you on the mat!"></div>
+      <div class="field"><label for="giftLink">Square gift link (starts with https://)</label><input type="url" id="giftLink" placeholder="https://app.squareup.com/gift/..."></div>
+      <div class="field"><label for="giftButton">Button text</label><input type="text" id="giftButton" placeholder="e.g. Buy a Gift Pass"></div>
+      <div class="admin-savebar">
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+          <button id="saveGift" class="btn btn--primary btn--lg">Save &amp; Update Website</button>
+          <a href="index.html#gift-pass" target="_blank" rel="noopener" class="btn btn--ghost">Preview Homepage</a>
+          <span id="giftStatus" class="form-status"></span>
+        </div>
+      </div>
+    </div>
+
     <!-- SPOT REQUESTS -->
     <div class="admin-panel" id="panel-signups">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
@@ -166,6 +193,7 @@
 <script src="js/db.js"></script>
 <script src="js/schedule.js"></script>
 <script src="js/pricing.js"></script>
+<script src="js/giftpass.js"></script>
 <script>
 (function () {
   var setupNeeded = document.getElementById('setupNeeded');
@@ -283,6 +311,60 @@
     var btn = this;
     status.className = 'form-status'; status.textContent = 'Saving…'; btn.disabled = true;
     window.DB.setSetting('oneToOne', readOneToOne()).then(function () {
+      status.className = 'form-status ok'; status.textContent = '✓ Saved! Your website is updated.'; btn.disabled = false;
+    }).catch(function () {
+      status.className = 'form-status err'; status.textContent = 'Couldn’t save. Try again.'; btn.disabled = false;
+    });
+  });
+
+  // ---------- gift pass ----------
+  var giftList = document.getElementById('giftList');
+  function giftRow(v) {
+    var div = document.createElement('div');
+    div.className = 'admin-row admin-row--slot';
+    div.innerHTML =
+      '<input type="text" data-k="detail" placeholder="e.g. Use all 10 within 40 days">' +
+      '<button type="button" class="row-del" aria-label="Delete detail">✕</button>';
+    div.querySelector('input').value = v || '';
+    return div;
+  }
+  function fillGift(d) {
+    d = window.GiftPass.normalize(d);
+    document.getElementById('giftShow').checked = d.show;
+    document.getElementById('giftHeading').value = d.heading;
+    document.getElementById('giftProduct').value = d.product;
+    document.getElementById('giftPrice').value = d.price;
+    document.getElementById('giftNote').value = d.note;
+    document.getElementById('giftLink').value = d.link;
+    document.getElementById('giftButton').value = d.button;
+    giftList.innerHTML = '';
+    d.details.forEach(function (t) { giftList.appendChild(giftRow(t)); });
+  }
+  function readGift() {
+    var details = [];
+    giftList.querySelectorAll('[data-k="detail"]').forEach(function (i) {
+      var t = i.value.trim(); if (t) details.push(t);
+    });
+    function v(id) { return document.getElementById(id).value.trim(); }
+    return { show: document.getElementById('giftShow').checked, heading: v('giftHeading'),
+      product: v('giftProduct'), price: v('giftPrice'), details: details, note: v('giftNote'),
+      link: v('giftLink'), button: v('giftButton') };
+  }
+  document.getElementById('giftAdd').addEventListener('click', function () {
+    giftList.appendChild(giftRow());
+  });
+  giftList.addEventListener('click', function (e) {
+    if (e.target.closest('.row-del')) e.target.closest('.admin-row').remove();
+  });
+  document.getElementById('saveGift').addEventListener('click', function () {
+    var status = document.getElementById('giftStatus');
+    var btn = this;
+    var g = readGift();
+    if (!/^https:\/\//i.test(g.link)) {
+      status.className = 'form-status err'; status.textContent = 'The Square link must start with https://'; return;
+    }
+    status.className = 'form-status'; status.textContent = 'Saving…'; btn.disabled = true;
+    window.GiftPass.save(g).then(function () {
       status.className = 'form-status ok'; status.textContent = '✓ Saved! Your website is updated.'; btn.disabled = false;
     }).catch(function () {
       status.className = 'form-status err'; status.textContent = 'Couldn’t save. Try again.'; btn.disabled = false;
@@ -533,6 +615,7 @@
     window.Schedule.load().then(fillSchedule);
     window.DB.getSetting('oneToOne', null).then(fillOneToOne);
     window.Pricing.load().then(fillPricing);
+    window.GiftPass.load().then(fillGift);
     refreshAll();
   }
   function showLogin() {

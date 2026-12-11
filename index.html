@@ -102,16 +102,9 @@
   </div>
 </section>
 
-<!-- ===== GIFT PASS (Euna's poster) ===== -->
+<!-- ===== GIFT PASS (edited in Studio Admin → Gift Pass) ===== -->
 <section class="section section--tight" id="gift-pass">
-  <div class="container text-center">
-    <a href="img/gift-pass-mbb-10.jpg" target="_blank" rel="noopener">
-      <img src="img/gift-pass-mbb-10.jpg" width="1200" height="1500" loading="lazy" decoding="async" style="width:100%;max-width:620px;height:auto;display:block;margin:0 auto;border-radius:var(--radius);box-shadow:var(--shadow-sm)" alt="Give the gift of Pilates: MBB Group 10-Class Pass, $150. 10 Mat Ball &amp; Bar classes to use within 40 days, in studio or online, and shareable with family and friends.">
-    </a>
-    <div style="margin-top:18px">
-      <a href="https://app.squareup.com/gift/MLTE0RNRSJ3QK/order" target="_blank" rel="noopener" class="btn btn--primary btn--lg">Buy a Gift Pass</a>
-    </div>
-  </div>
+  <div class="container" id="giftBox"><div class="gift-card"><span class="gift-eyebrow">IN&amp;OUT PILATES</span><h2 class="gift-heading">Give the gift of Pilates</h2><p class="gift-product">MBB Group 10-Class Pass</p><p class="gift-price">$150</p><ul class="gift-list"><li>10 Mat, Ball &amp; Bar group classes</li><li>Use all 10 within 40 days</li><li>In the studio or online</li><li>Share with family &amp; friends</li></ul><p class="gift-note">Send it by text or email with your own note. See you on the mat!</p><a href="https://app.squareup.com/gift/MLTE0RNRSJ3QK/order" target="_blank" rel="noopener" class="btn btn--primary btn--lg">Buy a Gift Pass</a></div></div>
 </section>
 
 <!-- ===== HIGHLIGHTS ===== -->
@@ -237,5 +230,20 @@
 </footer>
 <script>document.getElementById('yr').textContent=new Date().getFullYear();</script>
 <script src="js/main.js"></script>
+
+<!-- Live gift pass (reads what Euna saved on admin.html) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.2/dist/umd/supabase.js" integrity="sha256-wSP36HSTR3i32J/ufc6N4myFiiw6kv16P4cDlKai+R8=" crossorigin="anonymous"></script>
+<script src="js/site-config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/giftpass.js"></script>
+<script>
+  (function () {
+    var sec = document.getElementById('gift-pass');
+    var box = document.getElementById('giftBox');
+    if (sec && box && window.GiftPass) {
+      window.GiftPass.load().then(function (d) { window.GiftPass.render(d, sec, box); }).catch(function () {});
+    }
+  })();
+</script>
 </body>
 </html>
