@@ -73,6 +73,10 @@
               <input type="text" id="reg_last" name="last_name" required maxlength="60" autocomplete="family-name" placeholder="Doe">
             </div>
             <div class="field">
+              <label for="reg_dob">Date of birth *</label>
+              <input type="date" id="reg_dob" name="dob" required autocomplete="bday" min="1900-01-01">
+            </div>
+            <div class="field">
               <label for="reg_email">Email *</label>
               <input type="email" id="reg_email" name="email" required placeholder="you@email.com">
             </div>
@@ -239,11 +243,15 @@
       var btn = form.querySelector('button[type="submit"]');
       btn.disabled = true;
       var row = build(form);
-      window.DB.insert(table, row).catch(function (err) {
-        // Until the new database columns exist, save without them (nothing is lost).
-        if (fallback && /column/i.test((err && (err.message || err.code)) || '')) return window.DB.insert(table, fallback(row));
-        throw err;
-      }).then(function () {
+      // Until new database columns exist, try simpler versions of the row (nothing is lost).
+      var tries = [row].concat((fallback ? [].concat(fallback) : []).map(function (fb) { return fb(row); }));
+      function save(i) {
+        return window.DB.insert(table, tries[i]).catch(function (err) {
+          if (i + 1 < tries.length && /column/i.test((err && (err.message || err.code)) || '')) return save(i + 1);
+          throw err;
+        });
+      }
+      save(0).then(function () {
         if (window.Notify && notice) window.Notify.quiet(notice(row));
         form.style.display = 'none';
         status.className = 'form-status ok';
@@ -257,6 +265,16 @@
     });
   }
 
+  // "1954-03-02" -> "March 2, 1954 (age 72)"
+  function dobText(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m) return iso || '';
+    var y = +m[1], mo = +m[2], d = +m[3], now = new Date();
+    var age = now.getFullYear() - y - ((now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < d)) ? 1 : 0);
+    var names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return names[mo - 1] + ' ' + d + ', ' + y + (age >= 0 && age < 130 ? ' (age ' + age + ')' : '');
+  }
+
   handle('registrationForm', 'regStatus', 'registrations', function (f) {
     var first = f.elements['first_name'].value.trim();
     var last = f.elements['last_name'].value.trim();
@@ -264,6 +282,7 @@
       first_name: first,
       last_name: last,
       zip: f.elements['zip'].value.trim(),
+      dob: f.elements['dob'].value || null,
       name: first + ' ' + last,
       email: f.email.value.trim(),
       phone: f.phone.value.trim(),
@@ -276,15 +295,21 @@
       title: 'New client registration: ' + r.name,
       name: r.name, phone: r.phone, email: r.email,
       details: window.Notify.lines([
-        ['Legal first name', r.first_name], ['Legal last name', r.last_name], ['ZIP code', r.zip],
+        ['Legal first name', r.first_name], ['Legal last name', r.last_name], ['Date of birth', dobText(r.dob)], ['ZIP code', r.zip],
         ['Experience', r.experience], ['Goals', r.goals], ['Heard about us', r.heard_about]
       ])
     };
+  }, [function (r) {
+    // Database without the dob column yet: keep the date of birth in the goals note.
+    var x = {}; for (var k in r) if (k !== 'dob') x[k] = r[k];
+    x.goals = 'Date of birth: ' + dobText(r.dob) + (r.goals ? '\n' + r.goals : '');
+    return x;
   }, function (r) {
-    // Older database without first_name/last_name/zip: keep the ZIP in the goals note.
+    // Older database without first_name/last_name/zip/dob: keep ZIP and birth date in the goals note.
     return { name: r.name, email: r.email, phone: r.phone, experience: r.experience,
-      heard_about: r.heard_about, goals: ('ZIP: ' + r.zip + (r.goals ? '\n' + r.goals : '')) };
-  });
+      heard_about: r.heard_about,
+      goals: ('ZIP: ' + r.zip + '\nDate of birth: ' + dobText(r.dob) + (r.goals ? '\n' + r.goals : '')) };
+  }]);
 
   handle('waiverForm', 'waiverStatus', 'waivers', function (f) {
     return {
