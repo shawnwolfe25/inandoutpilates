@@ -1,7 +1,7 @@
 # IN & OUT PILATES — Website
 
 Website for IN & OUT PILATES, a Pilates studio at 3450 Liberty Drive, Ste A, Springfield, IL 62704.
-Live at **https://inandoutpilates.com**.
+Live at **https://www.inandoutpilates.com**.
 
 It's a plain static site (HTML, CSS and vanilla JavaScript) with no build step and no framework. Vercel hosts it. Supabase stores the editable content (schedule, pricing, 1:1 availability) and the form submissions, and powers the admin login.
 
