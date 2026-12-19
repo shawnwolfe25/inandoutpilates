@@ -393,3 +393,6 @@ a.rating-chip:hover{transform:translateY(-2px);box-shadow:var(--shadow);color:va
 .gift-list li{padding:9px 0;border-bottom:1px solid #D5DECD;color:var(--ink);font-size:.98rem}
 .gift-list li:last-child{border-bottom:0}
 .gift-note{color:var(--slate);font-size:.95rem;margin-bottom:20px}
+
+/* Tighter menu on mid-size screens so the Book Now button fits on one line */
+@media(min-width:901px) and (max-width:1120px){.nav-links a{padding:10px 8px;font-size:.9rem}.nav-cta{margin-left:4px}}

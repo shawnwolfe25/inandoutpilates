@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://inandoutpilates.com/sitemap.xml
+Sitemap: https://www.inandoutpilates.com/sitemap.xml
