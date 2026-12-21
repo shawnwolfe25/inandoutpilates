@@ -123,7 +123,7 @@ table.schedule td:first-child{font-family:var(--font-head);font-weight:600}
 .info-line strong{font-family:var(--font-head);display:block}
 .info-line span{color:var(--slate)}
 .site-footer{background:var(--ink);color:#cfd6df;padding:60px 0 28px}
-.footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}
+.footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1.1fr 1fr;gap:40px}
 @media(max-width:760px){.footer-grid{grid-template-columns:1fr;gap:28px}}
 .site-footer h4{color:#fff;font-size:1.05rem;margin-bottom:16px}
 .site-footer a{color:#cfd6df}.site-footer a:hover{color:#fff}
