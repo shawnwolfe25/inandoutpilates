@@ -65,31 +65,35 @@ window.ONETOONE_DEFAULT = {
    whole plans and individual line items, and pick one "best option"
    that is highlighted on the public Pricing page. */
 window.PRICING_DEFAULT = {
-  note: "All prices are per person. Contact us with any questions.",
+  note: "Prices are per person, except duets, which are for two people together. MBB classes are also available online via Zoom.",
   cards: [
-    { title: "Group Classes", amount: "$00", unit: "/class",
-      subtitle: "Machine & MBB group", featured: false,
+    { title: "Group Classes", amount: "From $15", unit: "/class",
+      subtitle: "MBB & The Fab Five", featured: false,
       items: [
-        { label: "Single class", value: "$00" },
-        { label: "5-class pack", value: "$00" },
-        { label: "10-class pack", value: "$00" },
-        { label: "Monthly unlimited", value: "$00" }
+        { label: "MBB single class", value: "$15" },
+        { label: "MBB monthly unlimited", value: "$120" },
+        { label: "The Fab Five single class", value: "$25" },
+        { label: "MBB + The Fab Five monthly unlimited", value: "$180" }
       ] },
-    { title: "Private Sessions", amount: "$00", unit: "/session",
-      subtitle: "1:1 reformer & Cadillac", featured: true,
+    { title: "Private Sessions", amount: "From $60", unit: "/session",
+      subtitle: "50 minutes with Euna", featured: true,
       items: [
-        { label: "Single session", value: "$00" },
-        { label: "5-session pack", value: "$00" },
-        { label: "10-session pack", value: "$00" },
-        { label: "Duet (per person)", value: "$00" }
+        { label: "5 Machine Circuit 1:1", value: "$85" },
+        { label: "5 Machine Circuit 4-pack", value: "$300" },
+        { label: "Hybrid 1:1 (MBB + 3 machines)", value: "$70" },
+        { label: "Hybrid 4-pack", value: "$250" },
+        { label: "Hybrid 1:1: military, students & ages 60+", value: "$60" },
+        { label: "Hybrid 4-pack: military, students & ages 60+", value: "$220" },
+        { label: "MBB 1:1, in the studio or online", value: "$60" },
+        { label: "Duet, for two people", value: "$90" },
+        { label: "Duet 4-pack, for two people", value: "$320" }
       ] },
-    { title: "Online via Zoom", amount: "$00", unit: "/class",
-      subtitle: "MBB & 1:1 online", featured: false,
+    { title: "Silver Powerhouse", amount: "$8", unit: "/class",
+      subtitle: "Chair Pilates for ages 60+", featured: false,
       items: [
-        { label: "MBB group (online)", value: "$00" },
-        { label: "1:1 online", value: "$00" },
-        { label: "5-class pack", value: "$00" },
-        { label: "Monthly", value: "$00" }
+        { label: "Single class", value: "$8" },
+        { label: "With SilverSneakers", value: "$5" },
+        { label: "Monthly", value: "$70" }
       ] }
   ]
 };
