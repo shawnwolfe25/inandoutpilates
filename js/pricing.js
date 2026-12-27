@@ -51,19 +51,25 @@
     };
   }
 
+  /* Show a price typed as a plain number with a dollar sign:
+     "15" -> "$15", "220-250" -> "$220-250". Anything else is left as typed. */
+  function money(v) {
+    return /^\d[\d,]*(\.\d+)?(\s*[-–]\s*\d[\d,]*(\.\d+)?)?$/.test(v) ? "$" + v : v;
+  }
+
   /* Draw the pricing cards into a grid element and an optional note. */
   function render(data, gridEl, noteEl) {
     var d = normalize(data);
     gridEl.innerHTML = d.cards.map(function (c) {
       var items = c.items.map(function (it) {
-        return "<li><span>" + esc(it.label) + "</span> <strong>" + esc(it.value) + "</strong></li>";
+        return "<li><span>" + esc(it.label) + "</span> <strong>" + esc(money(it.value)) + "</strong></li>";
       }).join("");
       var badge = c.featured ? '<span class="tag">MOST POPULAR</span>' : "";
       var btnClass = c.featured ? "btn--primary" : "btn--ghost";
       var cta = '<a href="registration.html" class="btn ' + btnClass + '">Get Started</a>';
       return '<div class="price-card' + (c.featured ? " featured" : "") + '">' + badge +
         "<h3>" + esc(c.title) + "</h3>" +
-        '<div class="amount">' + esc(c.amount) + "<span>" + esc(c.unit) + "</span></div>" +
+        '<div class="amount">' + esc(money(c.amount)) + "<span>" + esc(c.unit) + "</span></div>" +
         '<p class="per">' + esc(c.subtitle) + "</p>" +
         '<ul class="price-list">' + items + "</ul>" + cta + "</div>";
     }).join("");
