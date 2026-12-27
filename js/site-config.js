@@ -46,11 +46,19 @@ window.SCHEDULE_DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Satu
 window.SCHEDULE_DEFAULT = {
   note: "Euna updates this schedule each week. Please confirm your spot before attending.",
   classes: [
-    { day: "Monday",    time: "Morning", name: "MBB Group" },
-    { day: "Monday",    time: "Midday",  name: "Machine Group" },
-    { day: "Wednesday", time: "Morning", name: "MBB Group" },
-    { day: "Wednesday", time: "Midday",  name: "Machine Group" },
-    { day: "Friday",    time: "Morning", name: "MBB Group" }
+    { day: "Monday",    time: "9:00 AM",  name: "Silver Powerhouse" },
+    { day: "Monday",    time: "11:00 AM", name: "MBB Group" },
+    { day: "Monday",    time: "5:00 PM",  name: "The Fab Five Circuit" },
+    { day: "Tuesday",   time: "11:00 AM", name: "The Fab Five Circuit" },
+    { day: "Tuesday",   time: "6:00 PM",  name: "MBB Group" },
+    { day: "Wednesday", time: "9:00 AM",  name: "Silver Powerhouse" },
+    { day: "Wednesday", time: "11:00 AM", name: "MBB Group" },
+    { day: "Thursday",  time: "11:00 AM", name: "The Fab Five Circuit" },
+    { day: "Thursday",  time: "6:00 PM",  name: "MBB Group" },
+    { day: "Friday",    time: "9:00 AM",  name: "Silver Powerhouse" },
+    { day: "Friday",    time: "11:00 AM", name: "MBB Group" },
+    { day: "Saturday",  time: "9:00 AM",  name: "MBB Group" },
+    { day: "Saturday",  time: "11:00 AM", name: "The Fab Five Circuit" }
   ]
 };
 
@@ -71,7 +79,7 @@ window.PRICING_DEFAULT = {
       subtitle: "MBB & The Fab Five", featured: false,
       items: [
         { label: "MBB single class", value: "$15" },
-        { label: "MBB monthly unlimited", value: "$120" },
+        { label: "MBB monthly unlimited, in the studio or online", value: "$120" },
         { label: "The Fab Five single class", value: "$25" },
         { label: "MBB + The Fab Five monthly unlimited", value: "$180" }
       ] },
