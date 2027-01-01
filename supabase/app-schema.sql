@@ -410,6 +410,22 @@ begin
   return jsonb_build_object('id', v_id, 'name', d.name, 'amount', d.price_cents, 'email', c.email);
 end $$;
 
+-- Gift card numbers: at most 8 tries an hour for each client.
+create table if not exists public.gift_tries (client_id uuid not null references public.clients(id) on delete cascade, tried_at timestamptz not null default now());
+alter table public.gift_tries enable row level security;
+revoke all on public.gift_tries from anon, authenticated;
+create or replace function public.gift_card_try() returns boolean
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_client uuid;
+begin
+  select id into v_client from clients where id = my_client_id() for update;
+  if v_client is null then raise exception 'no_profile'; end if;
+  delete from gift_tries where tried_at < now() - interval '1 hour';
+  if (select count(*) from gift_tries where client_id = v_client) >= 8 then return false; end if;
+  insert into gift_tries (client_id) values (v_client);
+  return true;
+end $$;
+
 -- ------------------------------------------------------------
 -- 6. What only the payment server can do
 -- ------------------------------------------------------------
@@ -573,7 +589,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig, p.proname as nm from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname in ('_when','_require_staff','_tell','_find_pass','_hold_credit','_seats','_book','_fill_from_waitlist','_cancel','_give_pass',
-      'is_staff','my_client_id','save_profile','sign_waiver','list_sessions','book_session','cancel_booking','start_purchase','fulfil_purchase','queue_reminders','claim_messages',
+      'is_staff','my_client_id','save_profile','sign_waiver','list_sessions','book_session','cancel_booking','start_purchase','gift_card_try','fulfil_purchase','queue_reminders','claim_messages',
       'staff_add_sessions','staff_set_capacity','staff_cancel_session','staff_set_attendance','staff_book','staff_cancel_booking','staff_add_client','staff_mark_waiver','staff_add_pass','staff_adjust_pass','staff_end_pass')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);

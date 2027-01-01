@@ -53,7 +53,7 @@ async function square(path, body) {
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) { console.error('Square error', res.status, JSON.stringify(data.errors || [])); throw new Problem(502, 'square_error'); }
+  if (!res.ok) { console.error('Square error', res.status, JSON.stringify(data.errors || [])); const p = new Problem(502, 'square_error'); p.from = res.status; throw p; }
   return data;
 }
 
@@ -70,7 +70,7 @@ async function checkout(request) {
       location_id: env('SQUARE_LOCATION_ID'), reference_id: p.id,
       line_items: [{ name: p.name, quantity: '1', base_price_money: { amount: p.amount, currency: 'USD' } }]
     },
-    checkout_options: { redirect_url: new URL(request.url).origin + '/app?paid=' + p.id, ask_for_shipping_address: false },
+    checkout_options: { redirect_url: new URL(request.url).origin + '/app?paid=' + p.id, ask_for_shipping_address: false, enable_coupon: false },
     pre_populated_data: p.email ? { buyer_email: p.email } : undefined,
     payment_note: 'Studio app: ' + p.name
   });
@@ -78,16 +78,46 @@ async function checkout(request) {
   return reply(200, { url: made.payment_link.url });
 }
 
+/* Pays with a Square gift card. Only a card that covers the whole price: Square cannot split it here. */
+async function gift(request) {
+  need('SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SECRET_KEY', 'SQUARE_ACCESS_TOKEN', 'SQUARE_LOCATION_ID');
+  const token = tokenOf(request);
+  const { product, session, number } = await request.json().catch(() => ({}));
+  const gan = String(number || '').replace(/[\s-]/g, '');
+  if (typeof product !== 'string') throw new Problem(400, 'product_not_found');
+  if (!/^\d{16}$/.test(gan)) throw new Problem(400, 'gift_not_found');
+  if (!(await db('rpc/gift_card_try', {}, token))) throw new Problem(429, 'too_many_tries'); // stops number guessing
+  const card = await square('/v2/gift-cards/from-gan', { gan }).then((d) => d.gift_card, (e) => { if (e.from === 400 || e.from === 404) return null; throw e; });
+  if (!card || card.state !== 'ACTIVE') throw new Problem(400, 'gift_not_found');
+  const p = await db('rpc/start_purchase', { p_product: product, p_session: session || null }, token);
+  const money = { amount: p.amount, currency: 'USD' };
+  if (card.balance_money.currency !== 'USD' || card.balance_money.amount < p.amount) return reply(400, { error: 'gift_low', balance: card.balance_money.amount });
+  const { order } = await square('/v2/orders', { idempotency_key: p.id + '-o', order: {
+    location_id: env('SQUARE_LOCATION_ID'), reference_id: p.id, line_items: [{ name: p.name, quantity: '1', base_price_money: money }]
+  } });
+  await db('purchases?id=eq.' + p.id, { square_order_id: order.id }); // saved before paying, so the webhook can finish the job
+  try {
+    await square('/v2/payments', { idempotency_key: p.id, source_id: card.id, amount_money: money, order_id: order.id, location_id: env('SQUARE_LOCATION_ID'), reference_id: p.id, note: 'Studio app: ' + p.name });
+  } catch (e) {
+    if (e.from >= 400 && e.from < 500) throw new Problem(400, 'gift_declined');
+    console.error('Gift card payment unclear', p.id); // it may have gone through: the next screen asks Square
+  }
+  return reply(200, { purchase: p.id });
+}
+
 /* Asks Square itself whether the order was paid, in full, before giving the pass. Safe to call twice. */
 async function settle(purchase) {
   if (purchase.status === 'paid') return 'paid';
   if (!purchase.square_order_id) return 'pending';
   const { order } = await square('/v2/orders/' + encodeURIComponent(purchase.square_order_id));
+  let paid = 0;
   for (const tender of (order && order.tenders) || []) {
     const id = tender.payment_id || tender.id;
     const { payment } = await square('/v2/payments/' + encodeURIComponent(id));
     const money = (payment && payment.amount_money) || {};
-    if (payment.status === 'COMPLETED' && payment.order_id === purchase.square_order_id && money.currency === 'USD' && money.amount >= purchase.amount_cents) {
+    if (payment.status === 'COMPLETED' && payment.order_id === purchase.square_order_id && money.currency === 'USD') {
+      paid += money.amount; // adds up, in case Square let them use two cards
+      if (paid < purchase.amount_cents) continue;
       await db('rpc/fulfil_purchase', { p_purchase: purchase.id, p_payment: payment.id });
       return 'paid';
     }
@@ -166,7 +196,7 @@ const guard = (fn) => async (request) => {
     return reply(500, { error: 'server_error' });
   }
 };
-const actions = { checkout, status: paymentStatus, notify };
+const actions = { checkout, gift, status: paymentStatus, notify };
 export const studioApi = guard((request) => {
   const action = new URL(request.url).searchParams.get('action');
   if (!Object.hasOwn(actions, action)) throw new Problem(404, 'not_found');

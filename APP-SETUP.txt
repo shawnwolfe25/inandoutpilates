@@ -129,6 +129,7 @@ STEP 5: TRY IT
       booked and an email sent. (Step 6 checks the way back.)
   [ ] Cancel it. The class goes back to the pass.
   [ ] Euna checks someone in, and adds a pass by hand.
+  [ ] Passes -> Give a gift card opens Square's gift card page.
 
   Afterwards remove the test people: Supabase -> Table Editor.
 
@@ -145,6 +146,10 @@ STEP 6: GO LIVE
      "You are booked". Check that the payment shows in Square, then refund it in Square. In the app, remove the
      pass (Clients -> the person -> Remove). Refunds are always
      made in Square; the app does not do them.
+     To check gift cards, buy the smallest one, then pay for a class
+     with "Use a gift card". A card must cover the whole price. If it
+     does not, take it in Square and add the pass by hand
+     ("Gift card"). The words and link come from /admin -> Gift Pass.
   4. Carry people over: Clients -> Add a client, then Add a pass,
      "Before the app", and "Use one" until the number left is right.
      Gift passes sold through Square are added the same way.

@@ -39,7 +39,8 @@
     class_not_found: 'That class is no longer on the schedule.', class_started: 'This class has already started.', booking_not_found: 'That booking was already changed.',
     no_classes_left: 'There are no classes left on that pass.', more_people_booked: 'More people than that are already booked.', email_in_use: 'A client with that email already exists.',
     missing_fields: 'Please fill in every required box.', product_not_found: 'That pass is not available right now.', not_set_up: 'Card payment is not set up yet. Please text Euna at ' + PHONE + '.',
-    square_error: 'Square could not open the checkout. Please try again in a minute.', sign_in: 'Please sign in again.', confirm_email: 'Please sign in with the code from your email.'
+    square_error: 'Square could not open the checkout. Please try again in a minute.', sign_in: 'Please sign in again.',
+    gift_not_found: 'We could not find that gift card. Please check the 16 digits.', too_many_tries: 'Too many tries. Please wait an hour, or text Euna at ' + PHONE + '.', gift_declined: 'Square did not accept that gift card. Nothing was taken from it.', confirm_email: 'Please sign in with the code from your email.'
   };
   function explain(e) { return ERRORS[(e && e.message) || ''] || 'Something went wrong. Please try again, or text Euna at ' + PHONE + '.'; }
   async function ask(promise) { var r = await promise; if (r.error) throw r.error; return r.data; }
@@ -48,7 +49,7 @@
     var s = (await sb.auth.getSession()).data.session;
     var r = await fetch('/api/studio?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (s ? s.access_token : '') }, body: JSON.stringify(body || {}) });
     var d = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(d.error || 'server_error');
+    if (!r.ok) { var err = new Error(d.error || 'server_error'); err.data = d; throw err; }
     return d;
   }
   function sendEmails() { server('notify').catch(function () {}); } // emails are saved already; this only sends them sooner
@@ -151,7 +152,7 @@
     } else if (closed) action = '<p class="card">Online booking has closed for this class. <a href="' + TEL + '">Text Euna at ' + PHONE + '</a> to ask about a spot.</p>';
     else if (left <= 0) action = act('wait', 'Join the waitlist', 'btn', { id: s.id }) + '<p class="sub">This class is full. Nothing is taken from your pass while you wait.</p>';
     else if (pass) action = act('book', 'Book my spot', 'btn', { id: s.id });
-    else if (single) action = act('buy', 'Pay ' + money(single.price_cents) + ' and book', 'btn', { id: single.id, session: s.id }) + act('open', 'See passes', 'btn quiet', { to: 'passes' }) + '<p class="sub">You will pay on Square&rsquo;s secure page. Your spot is saved once the payment goes through.</p>';
+    else if (single) action = act('buy', 'Pay ' + money(single.price_cents) + ' and book', 'btn', { id: single.id, session: s.id }) + act('open', 'Use a gift card', 'btn quiet', { to: 'redeem/' + single.id + '.' + s.id }) + act('open', 'See passes', 'btn quiet', { to: 'passes' }) + '<p class="sub">You will pay on Square&rsquo;s secure page. Your spot is saved once the payment goes through.</p>';
     else action = '<p class="card"><a href="' + TEL + '">Text Euna</a> to book this class.</p>';
     return back + '<div><h1>' + esc(t.name) + '</h1><p class="strong">' + esc(when(s.starts_at)) + '</p></div><section class="card stack"><p>' + esc(t.about) + '</p><hr>' + info('Instructor', esc(s.instructor)) + info('Length', t.minutes + ' minutes') + info('Spots', left > 0 ? left + ' of ' + s.capacity + ' open' : 'Full') +
       info('Your cost', s.my_status === 'booked' ? esc(s.my_pass || 'Pay at the studio') : pass ? (pass.credits_left === null ? 'Included in ' + esc(pass.name) : '1 class from your pass') : single ? money(single.price_cents) : 'Ask Euna') + '</section><div class="stack">' + action + '</div>';
@@ -163,15 +164,35 @@
   routes.passes = async function () {
     var mine = (await myPasses(me.id)).filter(usable), open = products.filter(function (p) { return p.active && (!p.needs_rate || me.rates.includes(p.needs_rate)); });
     var sections = open.map(function (p) { return p.section; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    var g = await giftInfo();
     return '<h1>Passes</h1>' + passCard(mine) + '<h2>Buy a pass</h2>' + chips('section', sections.map(function (x) { return [x, x]; }), ui.section) + '<div class="stack">' +
       open.filter(function (p) { return p.section === ui.section; }).map(function (p) { return act('open', '<span><b>' + esc(p.name) + '</b><small>' + esc(p.note) + '</small></span><span class="price">' + money(p.price_cents) + '</span>', 'row', { to: 'checkout/' + p.id }); }).join('') + '</div>' +
+      (g ? act('open', '<span><b>Give a gift card</b><small>' + esc(g.heading) + '</small></span><span aria-hidden="true">&rsaquo;</span>', 'row', { to: 'gift' }) : '') +
       '<p class="sub">SilverSneakers or similar insurance, ages 60+, military or student? <a href="' + TEL + '">Text Euna</a> and your lower prices will show here.</p>';
   };
   routes.checkout = async function (id) {
     var p = products.find(function (x) { return x.id === id; });
     if (!p) throw new Error('product_not_found');
     return back + '<h1>Review and pay</h1><section class="card stack"><div class="between"><span class="strong">' + esc(p.name) + '</span><span class="price">' + money(p.price_cents) + '</span></div><p class="sub">' + esc(p.note) + '</p></section>' +
-      act('buy', 'Pay ' + money(p.price_cents) + ' with Square', 'btn', { id: p.id }) + '<p class="sub">You will pay on Square&rsquo;s secure page. Your card details never touch this app.' + (p.section === 'Private' ? ' After paying, text Euna to choose your time.' : '') + '</p>';
+      act('buy', 'Pay ' + money(p.price_cents) + ' with Square', 'btn', { id: p.id }) + act('open', 'Use a gift card', 'btn quiet', { to: 'redeem/' + p.id }) + '<p class="sub">You will pay on Square&rsquo;s secure page. Your card details never touch this app.' + (p.section === 'Private' ? ' After paying, text Euna to choose your time.' : '') + '</p>';
+  };
+  async function giftInfo() { // the same words and link Euna edits at /admin, Gift Pass
+    var r = await ask(sb.from('settings').select('value').eq('key', 'giftPass').maybeSingle()), g = Object.assign({}, window.GIFTPASS_DEFAULT, r && r.value);
+    return g.show !== false && /^https:\/\//i.test(g.link) ? g : null;
+  }
+  routes.gift = async function () {
+    var g = await giftInfo();
+    if (!g) return back + '<h1>Gift cards</h1><p>Gift cards are not on sale right now. <a href="' + TEL + '">Text Euna</a> to ask.</p>';
+    return back + '<h1>' + esc(g.heading) + '</h1><section class="feature stack"><h2>' + esc(g.product) + '</h2><p class="price">' + esc(g.price) + '</p><ul>' + (g.details || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>' +
+      '<a class="btn" href="' + esc(g.link) + '" target="_blank" rel="noopener">' + esc(g.button) + '</a><p class="sub">' + esc(g.note) + ' You will pay on Square&rsquo;s page, and Square sends the gift card.</p>' +
+      '<section class="card stack"><p class="label">Got a gift card?</p><p>Choose a class or a pass, then tap Use a gift card.</p>' + act('open', 'Choose a pass', 'btn quiet', { to: 'passes' }) + '</section>';
+  };
+  routes.redeem = async function (arg) {
+    var ids = String(arg).split('.'), p = products.find(function (x) { return x.id === ids[0]; }), s = ids[1] ? await session(ids[1]) : null;
+    if (!p) throw new Error('product_not_found');
+    return back + '<h1>Use a gift card</h1><section class="card stack"><div class="between"><span class="strong">' + esc(p.name) + '</span><span class="price">' + money(p.price_cents) + '</span></div><p class="sub">' + (s ? esc(when(s.starts_at)) : esc(p.note)) + '</p></section>' +
+      '<form data-form="redeem" data-id="' + esc(p.id) + '" data-session="' + esc(ids[1] || '') + '"><div><label for="gan">Gift card number</label><input id="gan" name="number" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="16 digits" required></div><button class="btn">Pay ' + money(p.price_cents) + ' with gift card</button></form>' +
+      '<p class="sub">The number is on your In &amp; Out Pilates gift card from Square. Money left over stays on the card.</p>';
   };
   routes.paid = async function (id) {
     var r;
@@ -244,7 +265,7 @@
     return back + '<h1>' + esc(c.name) + '</h1><section class="card stack">' + info('Phone', c.phone ? '<a href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">' + esc(c.phone) + '</a>' : 'None') + info('Email', esc(c.email || 'None')) + info('Visits in the app', r[3].length) + info('Waiver', c.waiver_signed_at ? 'Signed ' + esc(shortDate(c.waiver_signed_at)) : 'Not signed') +
       (c.waiver_signed_at ? '' : act('markWaiver', 'They signed one before', 'btn quiet', { id: id })) + '</section><section class="card stack"><p class="label">Passes</p>' +
       (r[1].map(function (p) { return '<div class="stack"><div class="between"><span class="strong">' + esc(p.name) + '<small class="sub" style="display:block;font-weight:400">' + esc(p.expires_at ? passEnd(p) : 'No end date') + '</small></span><span class="time">' + esc(passLeft(p)) + '</span></div><div class="chips">' + (p.credits_left === null ? '' : act('adjust', 'Use one', 'btn quiet small', { id: p.id, v: -1 }) + act('adjust', 'Give one back', 'btn quiet small', { id: p.id, v: 1 })) + act('endPass', 'Remove', 'btn quiet small', { id: p.id, name: p.name }) + '</div></div>'; }).join('<hr>') || '<p>No passes.</p>') + '</section>' +
-      '<form class="card" data-form="addPass" data-id="' + id + '"><p class="label">Add a pass</p><p class="sub">For Venmo, Zelle, Cash App, cash or a check, or a pass bought before the app. This does not charge anyone.</p><div><label for="pp">Pass</label><select id="pp" name="product">' + products.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + ', ' + money(p.price_cents) + '</option>'; }).join('') + '</select></div><div><label for="pm">How they paid</label><select id="pm" name="method">' + ['Venmo', 'Zelle', 'Cash App', 'Cash', 'Check', 'Square in studio', 'Before the app', 'Free'].map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div><button class="btn">Add pass</button></form>' +
+      '<form class="card" data-form="addPass" data-id="' + id + '"><p class="label">Add a pass</p><p class="sub">For Venmo, Zelle, Cash App, cash or a check, or a pass bought before the app. This does not charge anyone.</p><div><label for="pp">Pass</label><select id="pp" name="product">' + products.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + ', ' + money(p.price_cents) + '</option>'; }).join('') + '</select></div><div><label for="pm">How they paid</label><select id="pm" name="method">' + ['Venmo', 'Zelle', 'Cash App', 'Cash', 'Check', 'Square in studio', 'Gift card', 'Before the app', 'Free'].map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select></div><button class="btn">Add pass</button></form>' +
       '<section class="card stack"><p class="label">Lower prices</p>' + rate(c, 'insurance', 'SilverSneakers or similar insurance') + rate(c, 'discount', 'Ages 60+, military or student') + '</section>' +
       '<section class="card stack"><p class="label">Care note from the client</p><p class="pre">' + esc(c.care_note || 'None shared.') + '</p></section>' +
       '<form class="card" data-form="note" data-id="' + id + '"><div><label for="sn">Your private notes</label><textarea id="sn" name="note" rows="4">' + esc(note) + '</textarea></div><button class="btn quiet">Save notes</button></form>';
@@ -264,7 +285,7 @@
 
   /* ---------- drawing ---------- */
   var ICON = { cal: 'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4', ppl: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6' };
-  var CLIENT_TABS = [['home', 'Home', 'M3 11l9-8 9 8M5 10v10h14V10', ['booked', 'paid']], ['schedule', 'Classes', ICON.cal, ['class']], ['passes', 'Passes', 'M3 7h18v10H3zM15 7v10', ['checkout']], ['me', 'Me', ICON.ppl, ['waiver']]];
+  var CLIENT_TABS = [['home', 'Home', 'M3 11l9-8 9 8M5 10v10h14V10', ['booked', 'paid']], ['schedule', 'Classes', ICON.cal, ['class']], ['passes', 'Passes', 'M3 7h18v10H3zM15 7v10', ['checkout', 'gift', 'redeem']], ['me', 'Me', ICON.ppl, ['waiver']]];
   var STAFF_TABS = [['staff/today', 'Today', 'M5 12l5 5L20 7', ['staff/roster']], ['staff/classes', 'Classes', ICON.cal, ['staff/add']], ['staff/clients', 'Clients', ICON.ppl, ['staff/client', 'staff/newclient']], ['staff/rules', 'Rules', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', ['staff/price']]];
   function route() {
     var parts = location.hash.replace(/^#\/?/, '').split('/'), name = parts[0] === 'staff' ? 'staff/' + (parts[1] || 'today') : parts[0], arg = parts[0] === 'staff' ? parts[2] : parts[1];
@@ -323,6 +344,14 @@
   async function saveRule(key, value) { var patch = {}; patch[key] = value; rules = (await ask(sb.from('studio_rules').update(patch).eq('id', true).select()))[0] || rules; return draw(true); }
 
   var forms = {
+    redeem: async function (f, d) {
+      var r;
+      try { r = await server('gift', { product: d.id, session: d.session || undefined, number: f.number }); } catch (e) {
+        if (e.message !== 'gift_low') throw e;
+        return toast('That gift card has ' + money(e.data.balance) + ' left, which is not enough. Text Euna at ' + PHONE + ' to use it with another payment.');
+      }
+      return location.replace('#/paid/' + r.purchase); // Back must not lead to a second payment
+    },
     email: async function (f) { ui.email = f.email.trim().toLowerCase(); var r = await sb.auth.signInWithOtp({ email: ui.email, options: { shouldCreateUser: true } }); if (r.error) { toast(r.error.status === 429 ? 'Please wait a minute before asking for another code.' : 'We could not send a code to that email. Please check it, or text Euna.'); return; } ui.login = 'code'; return draw(); },
     code: async function (f) { var r = await sb.auth.verifyOtp({ email: ui.email, token: f.code.replace(/\s/g, ''), type: 'email' }); if (r.error) { toast('That code did not work. Check it, or ask for a new one.'); return; } types = {}; return draw(); },
     profile: async function (f) { await rpc('save_profile', { p_name: f.name, p_phone: f.phone, p_care_note: f.care || null, p_reminders: null }); await loadBasics(); return go('home'); },
