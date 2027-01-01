@@ -3,6 +3,11 @@
   (Do this ONCE. After that, Euna just signs in and edits.)
 ========================================================
 
+NOTE: if the studio app is already set up (APP-SETUP.txt), do not
+run the SQL in steps 2 and 2b again. It would let every client
+read registrations and waivers. If that happened, run
+supabase/app-schema.sql again to put the rules back.
+
 WHAT THIS DOES
   Adds a private page (admin.html) where Euna signs in with an
   email + password and edits the weekly class schedule using

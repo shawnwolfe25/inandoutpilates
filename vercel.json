@@ -2,6 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "crons": [
+    { "path": "/api/daily", "schedule": "0 16 * * *" }
+  ],
   "redirects": [
     { "source": "/home", "destination": "/", "permanent": true }
   ],

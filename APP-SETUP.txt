@@ -1,0 +1,182 @@
+========================================================
+  STUDIO APP SETUP  •  one-time, about 1 to 2 hours
+  (For whoever looks after the website's accounts.)
+========================================================
+
+WHAT THIS DOES
+  Turns on the studio app at  inandoutpilates.com/app
+  Clients sign in with a code sent to their email, book group
+  classes, pay on Square's own page, and see their passes.
+  Euna uses the same address to see who is coming, check people
+  in, add classes, and add passes paid by Venmo, Zelle or cash.
+
+  Square cannot share its group classes with other apps, so once
+  this is on, GROUP CLASSES LIVE IN THE APP, not in Square.
+  Private sessions can stay in Square.
+
+  DO THE STEPS IN THIS ORDER. Step 1 must come before step 3, or
+  a client who signs in could read other people's registrations
+  and waivers.
+
+
+--------------------------------------------------------
+STEP 1: DATABASE
+--------------------------------------------------------
+  1. Supabase -> SQL Editor -> New query. Paste everything in
+     supabase/app-schema.sql and click Run.
+     It is safe to run again later.
+  2. The result is a list called "staff_login". It must show ONLY
+     the studio's own logins. To remove someone (use their email):
+       delete from public.staff where user_id =
+         (select id from auth.users where email = 'THEIR EMAIL');
+     To add someone later, after they have signed in once:
+       insert into public.staff (user_id)
+         select id from auth.users where email = 'THEIR EMAIL';
+  3. Open  /admin  and check that Euna can still sign in and see
+     Registrations and Waivers.
+  4. New query again: paste supabase/january-2027-classes.sql and
+     Run. This puts the rest of January on the schedule. Euna adds
+     later months in the app.
+
+
+--------------------------------------------------------
+STEP 2: EMAIL  (Resend)
+--------------------------------------------------------
+  Supabase's built-in email only reaches the project's own team,
+  so clients would never get their code without this step.
+
+  1. Make an account at https://resend.com, add the domain
+     inandoutpilates.com, and add the DNS records it shows you
+     wherever the domain is managed. Wait for "Verified".
+  2. In Resend, create an API key. Keep it for step 4 as well.
+  3. Supabase -> Authentication settings -> SMTP: turn on custom
+     SMTP.
+       Host: smtp.resend.com    Port: 465
+       Username: resend         Password: the Resend API key
+       Sender: an address at the verified domain, such as
+               hello@inandoutpilates.com
+               Sender name: In & Out Pilates
+  4. Supabase -> Authentication -> Rate Limits: custom SMTP starts
+     at 30 emails an hour. Raise it before telling all clients.
+
+
+--------------------------------------------------------
+STEP 3: SIGN-IN
+--------------------------------------------------------
+  Only after step 1 is done.
+
+  1. Supabase -> Authentication -> Email Templates. Change BOTH
+     "Confirm sign up" and "Magic link or OTP" to this:
+       Subject:  Your In & Out Pilates code
+       Body:     <h2>Your sign-in code</h2>
+                 <p style="font-size:28px"><b>{{ .Token }}</b></p>
+                 <p>Type this into the app. If you did not ask for
+                 it, you can ignore this email.</p>
+     Take out any link that was there.
+  2. Authentication -> Sign In / Providers -> Email: keep
+     "Confirm email" ON. The app trusts a confirmed email to match
+     people with the profile Euna made for them.
+  3. Turn ON "Allow new users to sign up".
+
+
+--------------------------------------------------------
+STEP 4: SQUARE TEST KEYS AND VERCEL
+--------------------------------------------------------
+  Start with Square's practice mode ("Sandbox"). No real money.
+
+  1. Go to https://developer.squareup.com, sign in with the
+     studio's Square account, and create an application called
+     Studio App.
+  2. With "Sandbox" chosen, copy the Access Token and a Location ID.
+  3. Webhooks -> Subscriptions -> Add subscription.
+       URL:    https://www.inandoutpilates.com/api/square-webhook
+       Event:  payment.updated
+     Save, then copy its Signature Key.
+  4. Vercel -> the website's project -> Settings -> Environment
+     Variables. Add these for Production:
+
+       SUPABASE_URL          same as in js/site-config.js
+       SUPABASE_ANON_KEY     same as in js/site-config.js
+       SUPABASE_SECRET_KEY   Supabase -> Project Settings -> API
+                             Keys -> secret (or service_role) key
+       SQUARE_ENV            sandbox
+       SQUARE_ACCESS_TOKEN   from 2 above
+       SQUARE_LOCATION_ID    from 2 above
+       SQUARE_WEBHOOK_KEY    from 3 above
+       SQUARE_WEBHOOK_URL    exactly the URL from 3 above
+       RESEND_API_KEY        from step 2
+       EMAIL_FROM            In & Out Pilates <hello@inandoutpilates.com>
+       EMAIL_REPLY_TO        the studio's email (optional)
+       CRON_SECRET           any long random text you make up
+
+     NEVER put the secret key, the Square token or the Resend key
+     in this folder, on GitHub, or in a message. Anyone holding
+     them could read client details or act on the Square account.
+  5. Merge the studio-app branch on GitHub. Vercel publishes it.
+     (Changing a variable later needs a redeploy.)
+
+
+--------------------------------------------------------
+STEP 5: TRY IT
+--------------------------------------------------------
+  On a phone, open  www.inandoutpilates.com/app
+  [ ] Euna signs in with the /admin email: it opens on Today.
+  [ ] Sign in with a different email: it must NOT show a staff side.
+  [ ] Sign the waiver. It appears in /admin under Waivers.
+  [ ] Tap Pay on a class. In practice mode Square shows a test page;
+      complete the payment there. That test page may not send you
+      back to the app. If so, open /app again: the class should be
+      booked and an email sent. (Step 6 checks the way back.)
+  [ ] Cancel it. The class goes back to the pass.
+  [ ] Euna checks someone in, and adds a pass by hand.
+
+  Afterwards remove the test people: Supabase -> Table Editor.
+
+
+--------------------------------------------------------
+STEP 6: GO LIVE
+--------------------------------------------------------
+  1. In Square's developer page switch to "Production". Copy the
+     production Access Token and Location ID, and add the webhook
+     again there (same URL and event; it has its own key).
+  2. In Vercel set SQUARE_ENV to production, replace the other
+     three Square values, and redeploy.
+  3. Buy one $8 to $15 class with a real card. You should land on
+     "You are booked". Check that the payment shows in Square, then refund it in Square. In the app, remove the
+     pass (Clients -> the person -> Remove). Refunds are always
+     made in Square; the app does not do them.
+  4. Carry people over: Clients -> Add a client, then Add a pass,
+     "Before the app", and "Use one" until the number left is right.
+     Gift passes sold through Square are added the same way.
+     Put in anyone already booked from the class's page.
+  5. Take the group classes out of Square's online booking, so the
+     same spot cannot be sold twice.
+  6. Read /privacy and add that the app keeps bookings, passes and
+     care notes.
+
+
+--------------------------------------------------------
+HOW EUNA USES IT
+--------------------------------------------------------
+  - Open www.inandoutpilates.com/app. iPhone: Share -> Add to Home
+    Screen. Android: menu -> Add to Home screen.
+  - TODAY: who is coming. Tap Here or No-show.
+  - CLASSES: tap a day, Add a class. It can repeat for weeks.
+  - CLIENTS: passes, notes, lower prices for insurance or 60+.
+  - The schedule and prices on the website are still edited at
+    /admin. The app keeps its own, so change both.
+  - RULES: booking closes 4 hours before class and free cancelling
+    ends 4 hours before class. Change them, and prices, here.
+
+
+--------------------------------------------------------
+IF SOMETHING IS WRONG
+--------------------------------------------------------
+  - "Card payment is not set up yet": a Vercel variable is missing,
+    or the site was not redeployed after adding it.
+  - No code arrives: check Resend -> Emails, then the junk folder.
+  - Paid but no pass: open the app once (it asks Square again). If
+    it stays, compare the two SQUARE_WEBHOOK values, and Vercel ->
+    Logs.
+  - To stop online payments quickly: remove SQUARE_ACCESS_TOKEN in
+    Vercel and redeploy. Everything else keeps working.

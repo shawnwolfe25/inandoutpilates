@@ -19,6 +19,7 @@ It's a plain static site (HTML, CSS and vanilla JavaScript) with no build step a
 | `privacy.html` | Privacy & Your Information |
 | `admin.html` | Private studio dashboard, not linked in the menu and set to `noindex` |
 | `404.html` | Not-found page |
+| `app/` | Studio app for clients and staff (`/app`), set to `noindex` |
 
 ## Project layout
 
@@ -31,7 +32,11 @@ js/schedule.js       Renders the public schedule and 1:1 availability
 js/pricing.js        Renders the public pricing cards
 js/turnstile.js      Optional Cloudflare Turnstile anti-bot check (inactive until a key is set)
 img/                 Photos, logos, payment QR codes, monthly schedule posters
-vercel.json          Clean URLs and security headers (including the Content-Security-Policy)
+app/                 Studio app: one page, its styles, script, icons and phone manifest
+api/                 Vercel functions the app calls (checkout, Square webhook, daily reminders)
+server/studio.mjs    The code behind api/
+supabase/            App database SQL, run by hand in Supabase (not published)
+vercel.json          Clean URLs, security headers (including the Content-Security-Policy), daily reminder time
 robots.txt, sitemap.xml
 ```
 
@@ -54,19 +59,21 @@ Euna signs in at `/admin` to edit content. Nothing gets redeployed when she save
 - **Pricing**: plans, line items, and the highlighted "best option"
 - **Spot Requests / Registrations / Waivers**: review submissions, mark confirmed, export to CSV, delete
 
-Admin logins are created by hand in the Supabase dashboard. Public sign-ups are off.
+Admin logins are created by hand in the Supabase dashboard. Clients can also sign in once the app is on, so being signed in is not enough to be staff: that is decided by the `staff` table.
 
 ## Backend services
 
 | Service | Used for | Configured in |
 | --- | --- | --- |
 | Supabase | `settings`, `registrations`, `waivers`, `signups` tables; admin auth | `js/site-config.js` |
+| Square | Card payments in the app, on Square's hosted page | Vercel environment variables |
+| Resend | App emails (sign-in codes, bookings, reminders) | Vercel environment variables, Supabase SMTP settings |
 | EmailJS | Contact form email delivery | `contact.html` (bottom script) |
 | Cloudflare Turnstile | Optional bot check on forms | `js/site-config.js` |
 | Google Maps embed | Map on the contact page | `contact.html` |
 | Vercel Web Analytics | Page-view stats (cookieless) | Script tag in each public page's `<head>`; turned on in the Vercel dashboard |
 
-Row-level security lets the public read site settings and **insert** form submissions. Only signed-in users can read or change submissions. The table SQL and policies are in [ADMIN-SETUP.txt](ADMIN-SETUP.txt).
+Row-level security lets the public read site settings and **insert** form submissions. Only staff can read or change submissions once `supabase/app-schema.sql` has been run; before that, any signed-in user can, so never allow public sign-ups without it. The original table SQL is in [ADMIN-SETUP.txt](ADMIN-SETUP.txt).
 
 The Supabase anon key in `js/site-config.js` is meant to be public. Never put the `service_role` key anywhere in this repo.
 
@@ -87,3 +94,4 @@ The site deploys to Vercel. Pushing to the connected repo triggers a deploy, or 
 
 - [SETUP-GUIDE.txt](SETUP-GUIDE.txt): plain-English overview, EmailJS setup, publishing to Vercel
 - [ADMIN-SETUP.txt](ADMIN-SETUP.txt): Supabase project, tables, security policies, admin login, and how Euna uses the dashboard
+- [APP-SETUP.txt](APP-SETUP.txt): turning on the studio app, step by step
