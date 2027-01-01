@@ -152,6 +152,8 @@ STEP 6: GO LIVE
      ("Gift card"). The words and link come from /admin -> Gift Pass.
   4. Carry people over: Clients -> Add a client, then Add a pass,
      "Before the app", and "Use one" until the number left is right.
+     Then set "Last day to use it", so a pass sold on older terms
+     (40 days) keeps them.
      Gift passes sold through Square are added the same way.
      Put in anyone already booked from the class's page.
   5. Take the group classes out of Square's online booking, so the

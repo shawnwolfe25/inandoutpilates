@@ -124,6 +124,7 @@ create table if not exists public.passes (
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
+alter table public.passes add column if not exists warned_at timestamptz; -- when the "two weeks left" email was queued
 create index if not exists passes_client on public.passes (client_id);
 
 create table if not exists public.bookings (
@@ -464,6 +465,15 @@ begin
     update bookings set reminded_at = now() where id = b.id;
     n := n + 1;
   end loop;
+  -- Class packs that end within two weeks and still have classes to use. Monthly unlimited passes are left out.
+  for b in select p.id, p.client_id, p.name, p.credits_left, p.expires_at from passes p
+           where p.active and p.warned_at is null and p.credits_left > 0 and p.credits_total > 1
+             and p.expires_at > now() and p.expires_at <= now() + interval '14 days' for update loop
+    perform _tell(b.client_id, 'Your ' || b.name || ' ends soon', 'You still have ' || b.credits_left || case when b.credits_left = 1 then ' class' else ' classes' end || ' on your ' || b.name
+      || '. Please use ' || case when b.credits_left = 1 then 'it' else 'them' end || ' by ' || to_char(b.expires_at at time zone 'America/Chicago', 'FMDay, FMMonth FMDD') || '. You can book in the app.');
+    update passes set warned_at = now() where id = b.id;
+    n := n + 1;
+  end loop;
   return n;
 end $$;
 
@@ -577,6 +587,15 @@ begin
 exception when check_violation then raise exception 'no_classes_left';
 end $$;
 
+-- Passes sold on other terms keep them: staff can set the last day by hand.
+create or replace function public.staff_set_pass_end(p_pass uuid, p_last_day date) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform _require_staff();
+  if p_last_day is null then raise exception 'missing_fields'; end if;
+  update passes set expires_at = (p_last_day + time '23:59:59') at time zone 'America/Chicago', warned_at = null where id = p_pass;
+end $$;
+
 create or replace function public.staff_end_pass(p_pass uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as
 $$ begin perform _require_staff(); update passes set active = false where id = p_pass; end $$;
@@ -590,7 +609,7 @@ begin
   for f in select p.oid::regprocedure as sig, p.proname as nm from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname in ('_when','_require_staff','_tell','_find_pass','_hold_credit','_seats','_book','_fill_from_waitlist','_cancel','_give_pass',
       'is_staff','my_client_id','save_profile','sign_waiver','list_sessions','book_session','cancel_booking','start_purchase','gift_card_try','fulfil_purchase','queue_reminders','claim_messages',
-      'staff_add_sessions','staff_set_capacity','staff_cancel_session','staff_set_attendance','staff_book','staff_cancel_booking','staff_add_client','staff_mark_waiver','staff_add_pass','staff_adjust_pass','staff_end_pass')
+      'staff_add_sessions','staff_set_capacity','staff_cancel_session','staff_set_attendance','staff_book','staff_cancel_booking','staff_add_client','staff_mark_waiver','staff_add_pass','staff_adjust_pass','staff_set_pass_end','staff_end_pass')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.nm in ('fulfil_purchase','queue_reminders','claim_messages') then execute format('grant execute on function %s to service_role', f.sig);
@@ -611,7 +630,7 @@ on conflict (id) do nothing;
 
 insert into public.products (id, section, name, note, price_cents, class_types, credits, lasts, needs_rate, sort) values
  ('mbb1','Group','MBB single class','Up to 12 members',1500,'{mbb}',1,null,null,1),
- ('mbb10','Group','MBB 10-class pass','Use within 40 days',15000,'{mbb}',10,'40 days',null,2),
+ ('mbb10','Group','MBB 10-class pass','Use within 60 days',13000,'{mbb}',10,'60 days',null,2),
  ('mbb_month','Group','MBB unlimited','One month',12000,'{mbb}',null,'1 month',null,3),
  ('fab1','Group','Fab Five single class','Up to 5 members',2500,'{fab}',1,null,null,4),
  ('hybrid_month','Group','Hybrid unlimited','One month, MBB and Fab Five',18000,'{mbb,fab}',null,'1 month',null,5),
@@ -632,6 +651,10 @@ insert into public.products (id, section, name, note, price_cents, class_types, 
  ('teen1','Teen','Teen single class','Ages 13 to 17',1000,'{teen}',1,null,null,40),
  ('teen_month','Teen','Teen unlimited','One month, ages 13 to 17',10000,'{teen}',null,'1 month',null,41)
 on conflict (id) do nothing;
+
+-- January 2027: the 10-class pass went from $150 for 40 days to $130 for 60 days. Passes already bought are not touched.
+update public.products set price_cents = 13000, lasts = '60 days', note = 'Use within 60 days'
+ where id = 'mbb10' and price_cents = 15000 and lasts = interval '40 days';
 
 commit;
 
