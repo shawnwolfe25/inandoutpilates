@@ -78,6 +78,10 @@
 </header>
 
 <!-- ===== HERO ===== -->
+<style>
+.hero-media--video video{display:block;width:100%;max-width:380px;height:auto;margin:0 auto;border-radius:24px;box-shadow:var(--shadow);background:#000}
+@media(max-width:860px){.hero{padding-top:28px}.hero-media--video{order:-1}.hero-media--video video{max-width:300px}}
+</style>
 <section class="hero" id="main" tabindex="-1">
   <div class="container hero-grid">
     <div class="hero-copy">
@@ -93,9 +97,11 @@
       <p><a href="/visit" style="font-weight:600">See photos, location, classes &amp; prices in one place →</a></p>
       <a href="/reviews" class="rating-chip mt-4"><span class="stars">★★★★★</span> 5.0 rating · 31 Google reviews</a>
     </div>
-    <div class="hero-media">
-      <img src="img/hero-storefront.jpg" style="object-position:34% 40%" alt="The IN &amp; OUT Pilates Studio storefront: a navy sign above a glass front with a black awning">
-      <div class="hero-badge"><span class="dot"></span><div><strong>5 Pilates machines</strong><br><span style="color:var(--slate);font-size:.9rem">Private &amp; group sessions</span></div></div>
+    <!-- STUDIO TOUR VIDEO (no sound), also on visit.html. On phones it sits above the headline. -->
+    <div class="hero-media hero-media--video">
+      <video id="tourVideo" src="video/studio-tour-vertical.mp4" poster="img/studio-tour-vertical-cover.jpg" width="720" height="1280" controls muted playsinline preload="none" aria-label="Short silent video tour of the IN &amp; OUT Pilates Studio: the entrance, mat corner and Pilates equipment">
+        <a href="video/studio-tour-vertical.mp4">Watch the studio tour video</a>
+      </video>
     </div>
   </div>
 </section>
