@@ -396,3 +396,43 @@ a.rating-chip:hover{transform:translateY(-2px);box-shadow:var(--shadow);color:va
 
 /* Tighter menu on mid-size screens so the Book Now button fits on one line */
 @media(min-width:901px) and (max-width:1120px){.nav-links a{padding:10px 8px;font-size:.9rem}.nav-cta{margin-left:4px}}
+
+/* ---------- About page (instructor introduction) ---------- */
+.about-hero{background:var(--cloud);padding:64px 0}
+.about-hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}
+.about-hero h1{font-size:clamp(2.3rem,5vw,3.6rem);font-weight:800;letter-spacing:-1px}
+.about-hero-text p{color:var(--slate);font-size:1.1rem;max-width:520px;margin-bottom:28px}
+.about-hero-text .about-quote{font-family:var(--font-head);font-weight:500;font-size:1.3rem;line-height:1.45;color:var(--teal-dark);margin:18px 0 20px}
+.about-portrait{width:100%;height:auto;border-radius:24px;box-shadow:var(--shadow)}
+.about-facts{border-bottom:1px solid var(--line)}
+.about-facts ul{list-style:none;display:grid;grid-template-columns:repeat(3,1fr)}
+.about-facts li{padding:34px 28px}
+.about-facts li:first-child{padding-left:0}
+.about-facts li+li{border-left:1px solid var(--line)}
+.about-facts strong{display:block;font-family:var(--font-head);font-size:1.9rem;line-height:1.2;color:var(--ink);margin-bottom:6px}
+.about-facts span{color:var(--slate)}
+.about-row{display:grid;grid-template-columns:.85fr 1.15fr;gap:60px;align-items:center;margin-top:36px}
+.about-row img{width:100%;height:auto;border-radius:var(--radius)}
+.about-row--flip img{order:2}
+.about-row--flip{margin-top:72px}
+.about-row h3,.about-thanks h3{font-size:1.6rem;margin-bottom:14px}
+.about-row blockquote{margin-top:24px;font-size:1.05rem;font-style:italic;color:var(--ink)}
+.about-row cite{display:block;margin-top:8px;font-family:var(--font-head);font-weight:600;font-style:normal;font-size:.92rem;color:var(--teal-dark)}
+.about-thanks{max-width:720px;margin:76px auto 0;text-align:center}
+.about-thanks p{color:var(--slate);font-size:1.12rem}
+p.about-note{margin-top:18px;font-size:.95rem;color:var(--slate)}
+.about-note a{color:var(--coral-dark);text-decoration:underline}
+@media(max-width:860px){
+  .about-hero{padding:40px 0}
+  .about-hero-grid{grid-template-columns:1fr;gap:32px}
+  .about-portrait{order:-1}
+  .about-facts{padding:8px 0}
+  .about-facts ul{grid-template-columns:1fr}
+  .about-facts li{padding:18px 0}
+  .about-facts li+li{border-left:0;border-top:1px solid var(--line)}
+  .about-facts strong{font-size:1.5rem}
+  .about-row,.about-row--flip{grid-template-columns:1fr;gap:24px;margin-top:28px}
+  .about-row--flip{margin-top:56px}
+  .about-row--flip img{order:0}
+  .about-thanks{margin-top:56px}
+}
