@@ -97,7 +97,7 @@ window.PRICING_DEFAULT = {
         { label: "Duet 4-pack, for two people", value: "$320" }
       ] },
     { title: "Silver Powerhouse", amount: "$8", unit: "/class",
-      subtitle: "Chair Pilates for ages 60+", featured: false,
+      subtitle: "Chair Pilates for ages 60+. Younger adults welcome, same price.", featured: false,
       items: [
         { label: "Single class", value: "$8" },
         { label: "With SilverSneakers", value: "$5" },
