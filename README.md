@@ -13,7 +13,7 @@ It's a plain static site (HTML, CSS and vanilla JavaScript) with no build step a
 | `classes.html` | Classes & Schedule: live weekly schedule, monthly schedule posters, class spot requests |
 | `pricing.html` | Pricing & Payment, with Venmo / Cash App / Square QR codes |
 | `registration.html` | New-client registration and liability waiver |
-| `about.html` | About & Contrology |
+| `about.html` | About: instructor introduction (Euna), teaching approach, principles of Contrology |
 | `reviews.html` | Client reviews |
 | `contact.html` | Contact form (EmailJS) and map |
 | `privacy.html` | Privacy & Your Information |
