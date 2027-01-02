@@ -157,6 +157,8 @@
 .visit-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .visit-gallery img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius)}
 @media(max-width:640px){.visit-gallery{grid-template-columns:repeat(2,1fr);gap:8px}}
+.visit-tour{display:block;width:100%;max-width:1000px;height:auto;margin:0 auto;border-radius:var(--radius);box-shadow:var(--shadow-sm);background:#000}
+.visit-tour--tall{max-width:360px}
 </style>
 <section class="page-banner" id="main" tabindex="-1">
   <div class="container">
@@ -167,6 +169,24 @@
       <a href="https://squareup.com/appointments/book/LVV2A0Y5C7K64" class="btn btn--primary btn--lg" target="_blank" rel="noopener">Book Now</a>
       <a href="https://www.google.com/maps/dir/?api=1&amp;destination=IN%26OUT+Pilates+3450+Liberty+Dr+Suite+A+Springfield+IL+62704" class="btn btn--ghost btn--lg" target="_blank" rel="noopener">Get Directions</a>
     </div>
+  </div>
+</section>
+
+<!-- STUDIO TOUR VIDEO (no sound): wide version on computers, tall version on phones. The script picks one when the page loads. -->
+<section class="section section--tight" id="studio-tour" style="padding:36px 0 0">
+  <div class="container">
+    <video id="tourVideo" class="visit-tour" src="video/studio-tour-landscape.mp4" poster="img/studio-tour-landscape-cover.jpg" width="1600" height="900" controls muted playsinline preload="none" aria-label="Short silent video tour of the IN &amp; OUT Pilates Studio: the entrance, mat corner and Pilates equipment">
+      <a href="video/studio-tour-landscape.mp4">Watch the studio tour video</a>
+    </video>
+    <script>
+    if(window.matchMedia('(max-width:640px)').matches){
+      var v=document.getElementById('tourVideo');
+      v.width=720;v.height=1280;
+      v.poster='img/studio-tour-vertical-cover.jpg';
+      v.src='video/studio-tour-vertical.mp4';
+      v.classList.add('visit-tour--tall');
+    }
+    </script>
   </div>
 </section>
 
